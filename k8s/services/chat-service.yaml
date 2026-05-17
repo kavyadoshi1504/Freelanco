@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chat-service
+  namespace: freelanco
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chat-service
+  template:
+    metadata:
+      labels:
+        app: chat-service
+    spec:
+      containers:
+        - name: chat-service
+          image: freelanco-chat-service
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 5005
+          env:
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: freelanco-secrets
+                  key: JWT_SECRET
+            - name: DATABASE_URL
+              value: postgresql://postgres:password@user-db:5432/userdb
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5005
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5005
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chat-service
+  namespace: freelanco
+spec:
+  selector:
+    app: chat-service
+  ports:
+    - port: 5005
+      targetPort: 5005

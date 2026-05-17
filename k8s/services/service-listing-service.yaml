@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: service-listing-service
+  namespace: freelanco
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: service-listing-service
+  template:
+    metadata:
+      labels:
+        app: service-listing-service
+    spec:
+      containers:
+        - name: service-listing-service
+          image: freelanco-service-listing-service
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 5004
+          env:
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: freelanco-secrets
+                  key: JWT_SECRET
+            - name: DATABASE_URL
+              value: postgresql://postgres:password@service-db:5432/servicedb
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5004
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5004
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-listing-service
+  namespace: freelanco
+spec:
+  selector:
+    app: service-listing-service
+  ports:
+    - port: 5004
+      targetPort: 5004

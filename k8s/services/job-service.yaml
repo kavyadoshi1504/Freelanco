@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: job-service
+  namespace: freelanco
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: job-service
+  template:
+    metadata:
+      labels:
+        app: job-service
+    spec:
+      containers:
+        - name: job-service
+          image: freelanco-job-service
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 5003
+          env:
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: freelanco-secrets
+                  key: JWT_SECRET
+            - name: DATABASE_URL
+              value: postgresql://postgres:password@job-db:5432/jobdb
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5003
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5003
+            initialDelaySeconds: 30
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: job-service
+  namespace: freelanco
+spec:
+  selector:
+    app: job-service
+  ports:
+    - port: 5003
+      targetPort: 5003
